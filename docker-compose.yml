@@ -1,0 +1,58 @@
+services:
+  db:
+    image: mysql:8.0
+    container_name: mysql-db
+    ports:
+      - "3307:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: microservices_db
+    volumes:
+      - db_data:/var/lib/mysql
+
+  registry:
+    build: ./service-registery
+    container_name: registry-server
+    ports:
+      - "8761:8761"
+
+  book-service:
+    build: ./book
+    container_name: book-service
+    ports:
+      - "9091:9091"
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:mysql://db:3306/microservices_db?createDatabaseIfNotExist=true
+      - SPRING_DATASOURCE_USERNAME=root
+      - SPRING_DATASOURCE_PASSWORD=root
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://registry:8761/eureka/
+    depends_on:
+      - db
+      - registry
+
+  summary-service:
+    build: ./summary
+    container_name: summary-service
+    ports:
+      - "9092:9092"
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:mysql://db:3306/microservices_db?createDatabaseIfNotExist=true
+      - SPRING_DATASOURCE_USERNAME=root
+      - SPRING_DATASOURCE_PASSWORD=root
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://registry:8761/eureka/
+    depends_on:
+      - db
+      - registry
+
+  gateway:
+    build: ./cloud-gateway
+    container_name: api-gateway
+    ports:
+      - "9191:9191"
+    environment:
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://registry:8761/eureka/
+    depends_on:
+      - registry
+
+volumes:
+  db_data:
